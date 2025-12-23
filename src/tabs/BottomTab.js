@@ -40,7 +40,7 @@ export default function BottomTabs() {
         initialRouteName="Home"
         screenOptions={({ route }) => {
           const routeName = getFocusedRouteNameFromRoute(route) ?? '';
-          const hideTabScreens = ['Details','ActorMovies','MovieDetails','SeriesDetails','Player'];
+          const hideTabScreens = ['Details','ActorMovies','MovieDetails','SeriesDetails','Player','Login'];
 
           const shouldHideTabBar =
             (route.name === 'Home' || route.name === 'Movies' || route.name === 'Series' || route.name === 'Search' || route.name === 'MyPlace') &&

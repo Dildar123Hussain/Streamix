@@ -293,6 +293,7 @@ const DualGenreScroller = ({ }) => {
                                             />
                                         )}
                                         {group[2] && (
+                                            
                                             <Image
                                                 source={group[2].image}
                                                 style={{

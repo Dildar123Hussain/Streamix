@@ -94,23 +94,7 @@ const SeriesScreen = ({ navigation }) => {
                     {/* 🏞 Hero Banner */}
                     <Trailer />
 
-                    {/* {filteredSeries.length > 0 ? (<View style={styles.heroBanner}>
-                        <Image source={filteredSeries[0].poster} style={styles.heroImage} />
-                        <LinearGradient colors={['transparent', 'rgba(0,0,0,0.7)']} style={styles.titleOverlay} />
-                        <View style={styles.heroOverlay}>
-                            <Text style={styles.heroTitle}>{filteredSeries[0].title}</Text>
-                            <Text style={styles.heroMeta}>
-                                {filteredSeries[0].genre} • {filteredSeries[0].language} • ⭐ {filteredSeries[0].rating}
-                            </Text>
-                        </View>
-                    </View>) :
-                        <View style={{ padding: 20 }}>
-                            <Text style={{ color: '#fff', fontSize: 16, textAlign: 'center' }}>
-                                No Series found in this genre.
-                            </Text>
-                        </View>} */}
 
-                    {/* 🌀 Recently Added */}
 
                     <Text style={[styles.sectionLabel, { color: 'red' }]}>Recently Added Series</Text>
                     <ScrollView
@@ -275,12 +259,11 @@ const styles = StyleSheet.create({
         paddingHorizontal: 10
     },
     seriesCard: {
-        width: 128,
+        width: width*0.31,
         height: 150,
         marginBottom: 5,
         borderWidth: 1, borderColor: 'white',
         borderRadius: 10,
-        elevation: 10
     },
     posterWrapper: {
         position: 'relative',

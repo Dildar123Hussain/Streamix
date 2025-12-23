@@ -3,6 +3,8 @@ import { NavigationContainer } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import BottomTabs from './src/tabs/BottomTab';
 import Splash from './src/screens/Splash'
+import { AuthProvider } from './src/Context/AuthContext';
+import SocketListeners  from './src/Context/SocketListeners'
 
 export default function App() {
 
@@ -18,9 +20,12 @@ export default function App() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      <AuthProvider>
       <NavigationContainer>
+        <SocketListeners />
         {showSplash ? <Splash navigation={undefined} /> : <BottomTabs />}
       </NavigationContainer>
+      </AuthProvider>
     </GestureHandlerRootView>
   );
 }

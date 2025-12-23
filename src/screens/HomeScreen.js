@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useContext } from 'react';
 import {
     View,
     Text,
@@ -8,11 +8,15 @@ import {
     Image,
     TouchableOpacity,
     Animated,
-    Dimensions,
+    Dimensions, Modal, ToastAndroid
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import Icon from 'react-native-vector-icons/Ionicons';
+import DropDownModal from '../Components/Addfrnd';
+import { AuthContext } from '../Context/AuthContext';
 
+import socket from '../Services/socket';
+//const socket = io('http://10.20.142.200:3000');
 
 const { width, height } = Dimensions.get('window');
 
@@ -25,6 +29,11 @@ const images = [
 
 
 const AppScreen = ({ navigation }) => {
+
+    const [showModal, setShowModal] = useState(false);
+
+    const { setConnectionId, connectionId, userdata, setUserRole, userRole, setConnected, connected, adminId } = useContext(AuthContext)
+
     const scrollY = useRef(new Animated.Value(0)).current;
     const carouselRef = useRef(null);
     const [currentIndex, setCurrentIndex] = useState(0);
@@ -87,6 +96,95 @@ const AppScreen = ({ navigation }) => {
     }, [currentIndex]);
 
 
+    //request model logic
+    const [incomingJoinRequest, setIncomingJoinRequest] = useState(null);
+    const [modalVisible, setModalVisible] = useState(false);
+    useEffect(() => {
+        if (!socket) return;
+        socket.on('join-request-received', handleJoinRequest);
+        return () => {
+            socket.off('join-request-received', handleJoinRequest);
+        };
+    }, [socket]);
+
+    const handleJoinRequest = ({ fromUser }) => {
+        console.log('📨 Join request received:', fromUser);
+        if (modalVisible) return;
+        setIncomingJoinRequest(fromUser);
+        setModalVisible(true);
+        // Auto-close modal after 60 seconds
+        setTimeout(() => {
+            setModalVisible(false);
+            setIncomingJoinRequest(null);
+        }, 30000);
+    };
+
+
+    const handleAccept = () => {
+        if (!incomingJoinRequest?._id || !userdata?._id) {
+            console.warn('Missing user IDs for connection');
+            return;
+        }
+
+        console.log('Accepting join request from:', incomingJoinRequest._id, 'to:', userdata._id);
+
+        socket.emit('accept-join-request', {
+            fromUserId: incomingJoinRequest._id, // the user who sent the request
+            toUserId: userdata._id,              // the current user (admin)
+        });
+
+        setModalVisible(false);
+        setIncomingJoinRequest(null);
+    };
+
+    //handle movie play button 
+    const Handleplaybutton = () => {
+        if (connected === 'connected' && userRole === 'admin') {
+            console.log('✅ Admin initiating playback');
+            console.log(userRole, adminId, userdata._id, 'cc', connected)
+            // Emit to backend to store and broadcast
+            socket.emit('admin-play-movie', {
+                connectionId,
+                adminId: adminId,
+                movie: {
+                    id: "68e033998cd2ece5bd3e60c1",
+                    title: "movie title",
+                    videoUrl: 'movie url',
+                },
+            });
+
+            // Navigate to Player screen
+            {/** navigation.navigate('Player', {
+                movieId: selectedMovie.id,
+                title: selectedMovie.title,
+                videoUrl: selectedMovie.videoUrl,
+                isAdmin: true,
+            });
+             */}
+
+        }
+        else if (connected === 'connected' && userRole !== 'admin') {
+            //console.log(userRole,adminId,userdata._id,'cc',connected)
+            console.log('as of now you can not play video bcz you are connected without admin right');
+
+            ToastAndroid.show('admin can only play!', ToastAndroid.SHORT);
+        }
+        else if (connected !== 'connected' && userRole !== 'admin') {
+            //navigation.navigate('Player')
+            console.log(connected, 'fff', userRole)
+            console.log('play for this user only from center database');
+            console.log('▶️ Playing locally');
+            {/** navigation.navigate('Player', {
+                movieId: selectedMovie.id,
+                title: selectedMovie.title,
+                videoUrl: selectedMovie.videoUrl,
+                isAdmin: false,
+            });
+             */}
+        }
+
+    };
+
 
     const HorizontalSection = ({ title }) => {
         return (
@@ -126,30 +224,13 @@ const AppScreen = ({ navigation }) => {
             </View>
         );
     };
-
-    const CelebrityCarousel = ({ title, industry }) => {
-        const group = getCelebritiesByIndustry(industry);
-
-        return (
-            <View style={styles.celebrityBlock}>
-                <Text style={styles.sectionTitle}>{title}</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                    {group.map((celeb, i) => (
-                        <View key={i} style={styles.celebrityCard}>
-                            <Image source={celeb.image} style={styles.celebrityImageSmall} />
-                            <Text style={styles.celebrityName}>{celeb.name}</Text>
-                            <Text style={styles.celebrityRole}>{celeb.role}</Text>
-                        </View>
-                    ))}
-                </ScrollView>
-            </View>
-        );
-    };
-
-
     return (
-        <LinearGradient colors={['#24243e', '#2f4f4f', '#000000']} style={styles.container}>
+        <LinearGradient
+            pointerEvents="box-none"
+            colors={['#24243e', '#2f4f4f', '#000000']} style={styles.container}>
             <StatusBar hidden={true} />
+            <DropDownModal visible={showModal} onClose={() => setShowModal(false)} />
+
 
             {/* Animated Header */}
             <Animated.View
@@ -160,9 +241,13 @@ const AppScreen = ({ navigation }) => {
                     },
                 ]}
             >
-                <View style={styles.appIconContainer}>
-                    <Image source={require('../assets/jw.jpg')} style={styles.appIcon} />
-                </View>
+                <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={() => setShowModal(!showModal)}
+                    style={styles.appIconContainer}>
+                    <Image
+                        source={require('../assets/couple.png')} style={styles.appIcon} />
+                </TouchableOpacity>
                 <TouchableOpacity style={styles.searchIconContainer}>
                     <Icon name="search-outline" size={24} color="#fff" />
                 </TouchableOpacity>
@@ -170,6 +255,7 @@ const AppScreen = ({ navigation }) => {
 
             {/* Main Content with ScrollView */}
             <ScrollView
+
                 contentContainerStyle={styles.scrollViewContent}
                 onScroll={Animated.event(
                     [{ nativeEvent: { contentOffset: { y: scrollY } } }],
@@ -177,6 +263,7 @@ const AppScreen = ({ navigation }) => {
                 )}
                 scrollEventThrottle={16}
             >
+
                 {/* Auto-running Carousel with Gradient at the bottom */}
                 <TouchableOpacity
                     activeOpacity={0.8}
@@ -270,7 +357,9 @@ const AppScreen = ({ navigation }) => {
                             </TouchableOpacity>
 
 
-                            <TouchableOpacity activeOpacity={0.8}>
+                            <TouchableOpacity activeOpacity={0.8}
+                                onPress={Handleplaybutton}
+                            >
                                 <LinearGradient
                                     colors={['white', '#f0f8ff']}
                                     start={{ x: 0, y: 0 }}
@@ -377,6 +466,12 @@ const AppScreen = ({ navigation }) => {
 
                 </TouchableOpacity>
 
+                //joining model
+
+
+
+
+
                 {/* Other content goes here */}
                 <ScrollView contentContainerStyle={{ paddingBottom: 20, paddingTop: 15 }}>
                     {(() => {
@@ -409,13 +504,16 @@ const AppScreen = ({ navigation }) => {
                                                 {currentIndustry.charAt(0).toUpperCase() + currentIndustry.slice(1)} Icons
                                             </Text>
                                             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                                                {celebGroup.map((celeb, i) => (
-                                                    <View key={i} style={styles.celebrityCard}>
-                                                        <Image source={celeb.image} style={styles.celebrityImageSmall} />
-                                                        <Text style={styles.celebrityName}>{celeb.name}</Text>
-                                                        <Text style={styles.celebrityRole}>{celeb.role}</Text>
-                                                    </View>
-                                                ))}
+                                                {celebGroup.map((celeb, i) => {
+                                                    return (
+                                                        <View key={i} style={styles.celebrityCard}>
+                                                            <Image source={require('../assets/red-coat.jpg')} style={styles.celebrityImageSmall} />
+                                                            <Text style={styles.celebrityName}>{celeb.name}</Text>
+                                                            <Text style={styles.celebrityRole}>{celeb.role}</Text>
+                                                        </View>
+                                                    );
+                                                })}
+
                                             </ScrollView>
                                         </View>
                                     );
@@ -429,12 +527,79 @@ const AppScreen = ({ navigation }) => {
                     })()}
                 </ScrollView>
 
-
-
-
-
             </ScrollView>
-        </LinearGradient>
+
+            <Modal
+                visible={modalVisible && !!incomingJoinRequest}
+                transparent={true}
+                animationType="slide"
+                onRequestClose={() => {
+                    setModalVisible(false);
+                    setIncomingJoinRequest(null);
+                }}
+            >
+                <View style={styles.bottomModalContainer}>
+                    <View style={styles.bottomModal}>
+                        <View style={{
+                            flexDirection: 'row', alignItems: 'center',
+                            justifyContent: 'center', paddingVertical: 10
+                        }}>
+                            <Icon
+                                name="person-circle-outline"
+                                size={40}
+                                color="#333"
+                                style={[styles.modalIcon, { paddingEnd: 8 }]}
+                            />
+                            <Text style={styles.modalUsername}>{incomingJoinRequest?.username}</Text>
+                        </View>
+
+                        <View style={styles.modalButtons}>
+                            <TouchableOpacity
+                                activeOpacity={0.9}
+                                style={styles.acceptBtn}
+                                onPress={handleAccept}
+                            >
+                                <Text style={styles.btnText}>Accept</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                activeOpacity={0.9}
+                                style={styles.rejectBtn}
+                                onPress={() => {
+                                    console.log('Decline pressed');
+                                    setModalVisible(false);
+                                    setIncomingJoinRequest(null);
+                                }}
+                            >
+                                <Text style={styles.btnText}>Decline</Text>
+                            </TouchableOpacity>
+                        </View>
+
+                        <View style={{
+                            position: 'absolute',
+                            top: 2,
+                            right: 2,
+                            zIndex: 10,
+                            backgroundColor: 'rgba(219, 229, 240, 0.41)',
+                            borderRadius: 15
+                        }}>
+                            <TouchableOpacity
+                                onPress={() => {
+                                    console.log('Close pressed');
+                                    setModalVisible(false);
+                                    setIncomingJoinRequest(null);
+                                }}
+                            >
+                                <Icon name="close" size={26} color="#0c0c0cff" />
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </View>
+            </Modal>
+
+
+
+        </LinearGradient >
     );
 };
 
@@ -443,15 +608,63 @@ const styles = StyleSheet.create({
         flex: 1,
     },
 
+    bottomModalContainer: {
+        position: 'absolute',
+        bottom: height * 0.08,
+        left: 0,
+        right: 0,
+        alignItems: 'center',
+        zIndex: 9999,
+    },
+    bottomModal: {
+        backgroundColor: '#09586dff',
+        borderRadius: 12,
+        padding: 10,
+        width: '70%',
+        elevation: 10,
+        shadowColor: '#079855ff',
+        shadowOpacity: 0.2,
+        shadowRadius: 5,
+        shadowOffset: { width: 0, height: 2 },
+    },
+    modalUsername: {
+        fontSize: 18,
+        fontWeight: 'bold',
+        textAlign: 'center',
+        marginBottom: 10, color: 'white'
+    },
+    modalButtons: {
+        flexDirection: 'row',
+        justifyContent: 'space-around',
+    },
+    acceptBtn: {
+        backgroundColor: '#F44336',
+        paddingVertical: 8,
+        paddingHorizontal: 20,
+        borderRadius: 8,
+    },
+    rejectBtn: {
+        backgroundColor: '#4CAF50',
+        paddingVertical: 8,
+        paddingHorizontal: 20,
+        borderRadius: 8,
+    },
+    btnText: {
+        color: '#fff',
+        fontWeight: 'bold',
+    },
+
+
 
     celebrityBlock: {
-        marginVertical: 20,
+        marginVertical: 15,
+        marginHorizontal: 7
     },
 
     celebrityCard: {
         width: width * 0.4,
-        marginRight: 12,
-        alignItems: 'center',
+
+        alignItems: 'center', marginHorizontal: 3
     },
 
     celebrityImageSmall: {
@@ -526,10 +739,18 @@ const styles = StyleSheet.create({
         right: 0,
         zIndex: 2,
     },
-    appIconContainer: {},
+    appIconContainer: {
+        width: width * 0.11,
+        height: height * 0.055,
+        borderWidth: 1,
+        borderRadius: 50,
+        borderColor: 'red',
+        elevation: 10
+    },
     appIcon: {
-        width: 30,
-        height: 30,
+        height: '100%',
+        width: '100%',
+        borderRadius: 50,
     },
     searchIconContainer: {
         padding: 5,

@@ -231,22 +231,7 @@ const Movies = ({ navigation }) => {
           <Trailer/>
         
 
-          {/* {filteredMovies.length > 0 ? (
-            <View style={styles.heroBanner}>
-              <Image source={filteredMovies[0].poster} style={styles.heroImage} />
-              <LinearGradient colors={['transparent', 'rgba(0,0,0,0.7)']} style={styles.titleOverlay} />
-              <View style={styles.heroOverlay}>
-                <Text style={styles.heroTitle}>{filteredMovies[0].title}</Text>
-                <Text style={styles.heroMeta}>
-                  {filteredMovies[0].genre} • {filteredMovies[0].language} • ⭐ {filteredMovies[0].rating}
-                </Text>
-              </View>
-            </View>
-          ) : <View style={{ padding: 20 }}>
-            <Text style={{ color: '#fff', fontSize: 16, textAlign: 'center' }}>
-              No movies found in this genre.
-            </Text>
-          </View>} */}
+        
 
           {/* 🌀 Recently Added */}
 
@@ -395,7 +380,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   largeCard: {
-    width: 150,
+    width: width*0.3,
     marginRight: 4,
   },
   largePoster: {
@@ -410,12 +395,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10
   },
   seriesCard: {
-    width: 128,
+    width:width*0.31,
     height: 150,
     marginBottom: 5,
     borderWidth: 1, borderColor: 'white',
     borderRadius: 10,
-    elevation: 10
   },
   posterWrapper: {
     position: 'relative',
